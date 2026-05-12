@@ -1,0 +1,40 @@
+services:
+  n8n:
+    image: n8nio/n8n:latest
+    container_name: n8n
+    restart: unless-stopped
+    ports:
+      - "5678:5678"
+    environment:
+      - N8N_HOST=localhost
+      - N8N_PORT=5678
+      - N8N_PROTOCOL=http
+      - WEBHOOK_URL=${NGROK_WEBHOOK_URL}
+      - GENERIC_TIMEZONE=Asia/Almaty
+      - TZ=Asia/Almaty
+      - N8N_SECURE_COOKIE=false
+      - N8N_BLOCK_ENV_ACCESS_IN_NODE=false
+      - N8N_TELEGRAM_WHITELIST=${N8N_TELEGRAM_WHITELIST}
+    volumes:
+      - n8n_data:/home/node/.n8n
+
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: stm32-docs-backend
+    restart: unless-stopped
+    ports:
+      - "8000:8000"
+    env_file:
+      - ./backend/.env
+    volumes:
+      - ./backend/pdfs:/app/pdfs
+      - ./backend/data:/app/data
+      - whisper_cache:/root/.cache/huggingface
+    environment:
+      - TZ=Asia/Almaty
+
+volumes:
+  n8n_data:
+  whisper_cache:

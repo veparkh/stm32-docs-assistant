@@ -1,0 +1,15 @@
+.venv/
+__pycache__/
+*.pyc
+*.pyo
+.env
+.env.*
+data/
+pdfs/
+.git/
+.gitignore
+*.md
+quick_search.py
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/

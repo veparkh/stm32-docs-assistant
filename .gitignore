@@ -1,0 +1,34 @@
+# Python
+.venv/
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+*.egg-info/
+
+# Env / secrets
+.env
+.env.*
+!.env.example
+
+# Runtime data
+backend/data/
+
+# PDFs - keep only rm0440 as the canonical example
+backend/pdfs/*.pdf
+!backend/pdfs/rm0440.pdf
+
+# n8n workflow exports may contain personal user ids
+n8n/workflows/*.json
+!n8n/workflows/*.template.json
+
+# IDE
+.vscode/
+.idea/
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Logs
+*.log

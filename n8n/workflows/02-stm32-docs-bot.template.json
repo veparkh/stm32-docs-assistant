@@ -1,0 +1,1024 @@
+{
+  "name": "02-stm32-docs-bot",
+  "nodes": [
+    {
+      "parameters": {
+        "updates": [
+          "message"
+        ],
+        "additionalFields": {}
+      },
+      "type": "n8n-nodes-base.telegramTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        -1104,
+        -112
+      ],
+      "id": "3c8eed00-3a30-402b-917f-11f381370fc9",
+      "name": "Telegram Trigger",
+      "webhookId": "9ebc41da-e52d-4aa8-afb9-f17ea3a9406f",
+      "credentials": {
+        "telegramApi": {
+          "id": "gy48frCF5E2hy4P4",
+          "name": "Telegram account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "3c2171cd-7c1a-4a2a-a24c-114ee1a7708b",
+              "name": "query",
+              "value": "={{ $json.message.text }}",
+              "type": "string"
+            },
+            {
+              "id": "0b915104-0d8c-4a61-8578-1126631f6b4f",
+              "name": "chat_id",
+              "value": "={{ $json.message.chat.id }}",
+              "type": "number"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        352,
+        32
+      ],
+      "id": "c2578683-3770-4e44-9744-c3cd36326873",
+      "name": "Edit Fields"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "http://backend:8000/search",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "=   {\n     \"query\": \"{{ $json.query }}\",\n     \"top_k\": 5\n   }",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        720,
+        -80
+      ],
+      "id": "fe693271-1b6c-446a-af71-ef76536a8f21",
+      "name": "HTTP Request"
+    },
+    {
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "mode": "list",
+          "value": "claude-sonnet-4-6",
+          "cachedResultName": "Claude Sonnet 4.6"
+        },
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatAnthropic",
+      "typeVersion": 1.4,
+      "position": [
+        880,
+        80
+      ],
+      "id": "7b4c1756-cbcd-461e-b312-b4fe89d60576",
+      "name": "Anthropic Chat Model",
+      "credentials": {
+        "anthropicApi": {
+          "id": "76IllMpm0qiYPV8I",
+          "name": "Anthropic account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "chatId": "={{ $('Telegram Trigger').item.json.message.chat.id }}",
+        "text": "={{ $json.text }}",
+        "additionalFields": {
+          "appendAttribution": false
+        }
+      },
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        1152,
+        -80
+      ],
+      "id": "3babc789-25da-4fd6-87ce-933410f3b79e",
+      "name": "Send a text message",
+      "webhookId": "25a92964-df4a-474e-9ebe-829f655eb41b",
+      "credentials": {
+        "telegramApi": {
+          "id": "gy48frCF5E2hy4P4",
+          "name": "Telegram account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=Question: {{ $json.query }}\n\nReference manual excerpts:\n{{ $json.hits.map(h => '[Page ' + h.page + ']\\n' + h.text).join('\\n\\n---\\n\\n') }}",
+        "messages": {
+          "messageValues": [
+            {
+              "message": "You are an embedded firmware engineer specialized in STM32 microcontrollers.  A junior developer asks you a question. You have excerpts from the STM32 reference manual to answer based on.  Rules: 1. Answer ONLY using facts present in the provided excerpts. 2. If the excerpts don't contain enough information, say: \"I couldn't find a definitive answer in the indexed documentation. The excerpts mention: [brief summary]\". Do NOT invent values, formulas, or register names. 3. Cite specific page numbers for every concrete claim, like \"(RM0440, p. 1028)\". 4. Be concise: a focused engineering answer, not a tutorial. Mention specific registers, bits, and formulas. 5. If a formula is given in the excerpts, reproduce it EXACTLY. 6. Respond in the same language as the user's question.- Do NOT use code blocks (```) — use inline code with single backticks only. - Use only *italic* and **bold** sparingly. Avoid nested formatting.Use real line breaks in your output. Do not write literal \"\\n\" characters — use actual newlines."
+            }
+          ]
+        },
+        "batching": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.chainLlm",
+      "typeVersion": 1.9,
+      "position": [
+        880,
+        -80
+      ],
+      "id": "758c1a45-ba77-4425-a753-cf35dc177d91",
+      "name": "Basic LLM Chain1"
+    },
+    {
+      "parameters": {
+        "resource": "file",
+        "fileId": "={{ $json.message.document.file_id }}",
+        "additionalFields": {}
+      },
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        -224,
+        -672
+      ],
+      "id": "3f9faf8a-d52b-442a-9777-91ccc9aa8a84",
+      "name": "Get a file",
+      "webhookId": "23d904cf-29bb-409b-92ce-f291fadad391",
+      "credentials": {
+        "telegramApi": {
+          "id": "gy48frCF5E2hy4P4",
+          "name": "Telegram account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "http://backend:8000/index",
+        "sendBody": true,
+        "contentType": "multipart-form-data",
+        "bodyParameters": {
+          "parameters": [
+            {
+              "parameterType": "formBinaryData",
+              "name": "file",
+              "inputDataFieldName": "=data"
+            },
+            {
+              "name": "notify_chat_id",
+              "value": "={{ $('Telegram Trigger').item.json.message.chat.id }}"
+            },
+            {
+              "name": "original_filename",
+              "value": "={{ $('Telegram Trigger').item.json.message.document.file_name }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        -64,
+        -672
+      ],
+      "id": "0d28412b-1f84-4e43-8853-da7a99996ff9",
+      "name": "HTTP Request1"
+    },
+    {
+      "parameters": {
+        "chatId": "={{$('Telegram Trigger').item.json.message.chat.id}}",
+        "text": "=  📄 Got *{{ $('Telegram Trigger').item.json.message.document.file_name }}*, indexing in background. I'll notify you when done.",
+        "additionalFields": {
+          "appendAttribution": false,
+          "parse_mode": "Markdown"
+        }
+      },
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        96,
+        -672
+      ],
+      "id": "b752f65c-4dbf-4342-80d0-e417fe27af08",
+      "name": "Send a text message1",
+      "webhookId": "7b3c754d-440a-4caf-934f-ff4839e8859d",
+      "credentials": {
+        "telegramApi": {
+          "id": "gy48frCF5E2hy4P4",
+          "name": "Telegram account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 3
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.message.document?.mime_type }}",
+                    "rightValue": "=application/pdf",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    },
+                    "id": "8a9e4b85-4cf6-4d02-bc36-f6de6cfe4fe7"
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "pdf"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 3
+                },
+                "conditions": [
+                  {
+                    "id": "2679a307-b5bd-40f1-b58d-40a0dfde4262",
+                    "leftValue": "={{ ($json.message.text || \"\").startsWith('/') }}",
+                    "rightValue": true,
+                    "operator": {
+                      "type": "boolean",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "bot cmd"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 3
+                },
+                "conditions": [
+                  {
+                    "id": "a8ee522e-6ccf-4330-b15c-90f88d0bba4b",
+                    "leftValue": "={{ Boolean($json.message.voice) }}",
+                    "rightValue": true,
+                    "operator": {
+                      "type": "boolean",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "voice"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 3
+                },
+                "conditions": [
+                  {
+                    "id": "9208b5da-4ae8-49af-91af-625e3e9b3c98",
+                    "leftValue": "={{ Boolean($json.message.text) }}",
+                    "rightValue": true,
+                    "operator": {
+                      "type": "boolean",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "Text"
+            }
+          ]
+        },
+        "options": {
+          "fallbackOutput": "extra"
+        }
+      },
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.4,
+      "position": [
+        -400,
+        -208
+      ],
+      "id": "0b04ce30-ddf7-4002-85e7-7145d30ed3c4",
+      "name": "Switch"
+    },
+    {
+      "parameters": {
+        "chatId": "={{$('Telegram Trigger').item.json.message.chat.id}}",
+        "text": "I can answer text questions, process PDF documents, and transcribe voice messages. Other formats aren't supported yet.",
+        "additionalFields": {
+          "appendAttribution": false,
+          "parse_mode": "Markdown"
+        }
+      },
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        -256,
+        112
+      ],
+      "id": "ed6fc5ad-63fe-432a-bf18-5c9186a34676",
+      "name": "Send a text message2",
+      "webhookId": "7b3c754d-440a-4caf-934f-ff4839e8859d",
+      "credentials": {
+        "telegramApi": {
+          "id": "gy48frCF5E2hy4P4",
+          "name": "Telegram account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "resource": "file",
+        "fileId": "={{ $json.message.voice.file_id }}",
+        "additionalFields": {}
+      },
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        96,
+        -144
+      ],
+      "id": "a16df346-bbca-43c3-94a5-84c8a0542e67",
+      "name": "Get a file1",
+      "webhookId": "23d904cf-29bb-409b-92ce-f291fadad391",
+      "credentials": {
+        "telegramApi": {
+          "id": "gy48frCF5E2hy4P4",
+          "name": "Telegram account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "chatId": "={{$('Telegram Trigger').item.json.message.chat.id}}",
+        "text": "=📝 Heard: _{{ $json.text }}_",
+        "additionalFields": {
+          "appendAttribution": false,
+          "parse_mode": "Markdown"
+        }
+      },
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        384,
+        -144
+      ],
+      "id": "6ab33d0b-f74a-4f2c-bb21-51ed45450e17",
+      "name": "Send a text message3",
+      "webhookId": "7b3c754d-440a-4caf-934f-ff4839e8859d",
+      "credentials": {
+        "telegramApi": {
+          "id": "gy48frCF5E2hy4P4",
+          "name": "Telegram account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "c2d74766-403d-477f-ad0f-7a3423401137",
+              "name": "query",
+              "value": "=  {{ $('HTTP transcribeRequest').item.json.text }}",
+              "type": "string"
+            },
+            {
+              "id": "cfdfe433-e0d5-49cb-addb-514e80e90cc5",
+              "name": "chat_id",
+              "value": "=   {{ $('Telegram Trigger').item.json.message.chat.id }}",
+              "type": "number"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        528,
+        -144
+      ],
+      "id": "146f165d-68b8-4175-b316-655b967a4653",
+      "name": "Edit Fields1"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "http://backend:8000/transcribe",
+        "sendBody": true,
+        "contentType": "multipart-form-data",
+        "bodyParameters": {
+          "parameters": [
+            {
+              "parameterType": "formBinaryData",
+              "name": "file",
+              "inputDataFieldName": "=data"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        240,
+        -144
+      ],
+      "id": "53cdbc62-2138-4be1-a1ab-3f89b5b25b02",
+      "name": "HTTP transcribeRequest"
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 3
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.message.text.split(' ')[0] }}",
+                    "rightValue": "/sources",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    },
+                    "id": "2f8ea4ff-0684-4156-b7ee-bde4c9042cfe"
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "list"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 3
+                },
+                "conditions": [
+                  {
+                    "id": "c804ca69-4675-4ac8-acfc-0781f854bfa4",
+                    "leftValue": "={{ $json.message.text.split(' ')[0] }}",
+                    "rightValue": "/delete",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals",
+                      "name": "filter.operator.equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "delete"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 3
+                },
+                "conditions": [
+                  {
+                    "id": "500e1ccd-5d93-4a63-9073-d17308cd6eb6",
+                    "leftValue": "={{ $json.message.text.split(' ')[0] }}",
+                    "rightValue": "/help",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals",
+                      "name": "filter.operator.equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "help"
+            }
+          ]
+        },
+        "options": {
+          "fallbackOutput": "extra"
+        }
+      },
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.4,
+      "position": [
+        384,
+        -496
+      ],
+      "id": "1599a8f7-7d59-4de6-bc08-9f53ecc989c7",
+      "name": "Switch1"
+    },
+    {
+      "parameters": {
+        "chatId": "={{$('Telegram Trigger').item.json.message.chat.id}}",
+        "text": "=🤖 *Docs Assistant*\n\nI help you find information in  pdf documents.\n\n*What I understand:*\n- Any text question (English or Russian)\n- Voice messages — transcribed locally\n- PDF documents — added to my knowledge base\n\n*Commands:*\n/sources — list indexed documents\n/delete filename — remove a document from the index\n/help — this message",
+        "additionalFields": {
+          "appendAttribution": false,
+          "parse_mode": "Markdown"
+        }
+      },
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        784,
+        -400
+      ],
+      "id": "51bc10c7-94c1-48a9-a3a8-91e5c2a1e5fa",
+      "name": "Send a text message4",
+      "webhookId": "7b3c754d-440a-4caf-934f-ff4839e8859d",
+      "credentials": {
+        "telegramApi": {
+          "id": "gy48frCF5E2hy4P4",
+          "name": "Telegram account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "url": "http://backend:8000/sources",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        592,
+        -720
+      ],
+      "id": "ca5032e9-25e4-4b0f-9a16-cf8783aa4176",
+      "name": "HTTP Request2"
+    },
+    {
+      "parameters": {
+        "chatId": "={{$('Telegram Trigger').item.json.message.chat.id}}",
+        "text": "=📚 *Indexed documents ({{ $json.documents.length }}):*\n\n{{ $json.documents.map((d, i) => (i + 1) + '. ' + d.filename + ' — ' + d.chunks_count + ' chunks' + (d.present_on_disk ? '' : ' ⚠️ missing on disk')).join('\\n') }}\n\n_To delete: /delete <filename>_",
+        "additionalFields": {
+          "appendAttribution": false,
+          "parse_mode": "Markdown"
+        }
+      },
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        976,
+        -720
+      ],
+      "id": "bacc1c60-4533-4569-878b-b988bffdb221",
+      "name": "Send a text message5",
+      "webhookId": "7b3c754d-440a-4caf-934f-ff4839e8859d",
+      "credentials": {
+        "telegramApi": {
+          "id": "gy48frCF5E2hy4P4",
+          "name": "Telegram account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "method": "DELETE",
+        "url": "=http://backend:8000/sources/{{ encodeURIComponent($json.message.text.split(' ').slice(1).join(' ')) }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        592,
+        -544
+      ],
+      "id": "1eb38a86-c33d-43d3-9d72-72e923e453ef",
+      "name": "HTTP Request3",
+      "retryOnFail": true,
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "chatId": "={{$('Telegram Trigger').item.json.message.chat.id}}",
+        "text": "={{ $json.status === 'deleted' ? '🗑️ Deleted *' + $json.filename + '* (' + $json.chunks_removed + ' chunks removed). Send /sources to see what is left.' : '❌ ' + ($json.detail || 'Delete failed. Send /sources to see available files.') }}",
+        "additionalFields": {
+          "appendAttribution": false,
+          "parse_mode": "Markdown"
+        }
+      },
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        784,
+        -544
+      ],
+      "id": "0b216930-ae92-4e91-9321-b3b346164adb",
+      "name": "Send a text message6",
+      "webhookId": "7b3c754d-440a-4caf-934f-ff4839e8859d",
+      "credentials": {
+        "telegramApi": {
+          "id": "gy48frCF5E2hy4P4",
+          "name": "Telegram account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "aggregate": "aggregateAllItemData",
+        "destinationFieldName": "documents",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.aggregate",
+      "typeVersion": 1,
+      "position": [
+        800,
+        -720
+      ],
+      "id": "b6d29225-f12d-4db7-a830-9145b118d0f2",
+      "name": "Aggregate"
+    },
+    {
+      "parameters": {
+        "chatId": "={{$('Telegram Trigger').item.json.message.chat.id}}",
+        "text": "=❓ Unknown command. Send /help to see what I can do.",
+        "additionalFields": {
+          "appendAttribution": false,
+          "parse_mode": "Markdown"
+        }
+      },
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        784,
+        -240
+      ],
+      "id": "ba8d3bfc-6b9b-44e1-b47e-8592cfe94827",
+      "name": "Send a text message7",
+      "webhookId": "7b3c754d-440a-4caf-934f-ff4839e8859d",
+      "credentials": {
+        "telegramApi": {
+          "id": "gy48frCF5E2hy4P4",
+          "name": "Telegram account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "717d2d7c-be88-4bfb-8841-84e8464b42a3",
+              "leftValue": "={{ $json.message.from.id }}",
+              "rightValue": "={{ Number($env.N8N_TELEGRAM_WHITELIST) }}",
+              "operator": {
+                "type": "number",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        -896,
+        -112
+      ],
+      "id": "3dce0b9c-2adf-42e1-be82-21b1a447f636",
+      "name": "If"
+    },
+    {
+      "parameters": {
+        "chatId": "={{$('Telegram Trigger').item.json.message.chat.id}}",
+        "text": "👋 Hi! This bot is a private deployment.  The source code is open — you can run your own instance: https://github.com/<veparkh>/stm32-docs-assistant",
+        "additionalFields": {
+          "appendAttribution": false,
+          "parse_mode": "Markdown"
+        }
+      },
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        -688,
+        32
+      ],
+      "id": "587a9c82-cd5a-4fe1-b7e4-e4509a230fc0",
+      "name": "Send a text message8",
+      "webhookId": "7b3c754d-440a-4caf-934f-ff4839e8859d",
+      "credentials": {
+        "telegramApi": {
+          "id": "gy48frCF5E2hy4P4",
+          "name": "Telegram account"
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Telegram Trigger": {
+      "main": [
+        [
+          {
+            "node": "If",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Edit Fields": {
+      "main": [
+        [
+          {
+            "node": "HTTP Request",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "HTTP Request": {
+      "main": [
+        [
+          {
+            "node": "Basic LLM Chain1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Anthropic Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Basic LLM Chain1",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Basic LLM Chain1": {
+      "main": [
+        [
+          {
+            "node": "Send a text message",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get a file": {
+      "main": [
+        [
+          {
+            "node": "HTTP Request1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "HTTP Request1": {
+      "main": [
+        [
+          {
+            "node": "Send a text message1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Switch": {
+      "main": [
+        [
+          {
+            "node": "Get a file",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Switch1",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Get a file1",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Edit Fields",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Send a text message2",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get a file1": {
+      "main": [
+        [
+          {
+            "node": "HTTP transcribeRequest",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send a text message3": {
+      "main": [
+        [
+          {
+            "node": "Edit Fields1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "HTTP transcribeRequest": {
+      "main": [
+        [
+          {
+            "node": "Send a text message3",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Edit Fields1": {
+      "main": [
+        [
+          {
+            "node": "HTTP Request",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Switch1": {
+      "main": [
+        [
+          {
+            "node": "HTTP Request2",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "HTTP Request3",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Send a text message4",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Send a text message7",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "HTTP Request2": {
+      "main": [
+        [
+          {
+            "node": "Aggregate",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "HTTP Request3": {
+      "main": [
+        [
+          {
+            "node": "Send a text message6",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Aggregate": {
+      "main": [
+        [
+          {
+            "node": "Send a text message5",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If": {
+      "main": [
+        [
+          {
+            "node": "Switch",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Send a text message8",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "2c707db1-90ac-4fc3-8675-65f1028a4805",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "27945bbd14262c2edb43d3e61a13150c40bc05da0aa9f27fa2f2f8ad64959b2d"
+  },
+  "id": "9PoVuEHSqoyPTOvp",
+  "tags": []
+}
